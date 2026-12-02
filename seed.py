@@ -16,7 +16,7 @@ likes_count = 10**6
 file = open("test_files/test_picture.jpg", "rb")
 picture = file.read()
 
-topics = ["Nature", "Art", "Travel", "Food", "Sports", "Music", "Fashion", "Other"]
+topics = [row[0] for row in db.execute("SELECT name FROM topics").fetchall()]
 
 for i in range(1, user_count+1):
     db.execute("INSERT INTO users (username, password_hash) VALUES (?, ?)", 

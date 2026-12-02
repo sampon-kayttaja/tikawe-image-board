@@ -2,6 +2,7 @@
     DROP TABLE IF EXISTS comments;
     DROP TABLE IF EXISTS users;
     DROP TABLE IF EXISTS posts;
+    DROP TABLE IF EXISTS topics;
 
     CREATE TABLE posts (
         id INTEGER PRIMARY KEY,
@@ -12,6 +13,21 @@
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         user_id INTEGER
     );
+
+    CREATE TABLE topics (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE
+    );
+
+    INSERT INTO topics (name) VALUES
+        ('Nature'),
+        ('Art'),
+        ('Travel'),
+        ('Food'),
+        ('Sports'),
+        ('Music'),
+        ('Fashion'),
+        ('Other');
 
     CREATE TABLE comments (
         id INTEGER PRIMARY KEY,

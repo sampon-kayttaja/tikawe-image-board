@@ -20,8 +20,6 @@ import users
 app = Flask(__name__)
 app.secret_key = config.secret_key
 
-TOPICS = ("Nature", "Art", "Travel", "Food", "Sports", "Music", "Fashion", "Other")
-
 def check_csrf():
     if "csrf_token" not in request.form:
         abort(403)
@@ -45,8 +43,9 @@ def index(page=1):
     search_query = request.args.get("q", "").strip()
     sort_by = request.args.get("sort", "newest")
     topic_filter = request.args.get("topic", "").strip()
+    topics = posts.get_topics()
 
-    if topic_filter not in TOPICS:
+    if topic_filter not in topics:
         topic_filter = ""
 
     page_size = 10
@@ -72,14 +71,14 @@ def index(page=1):
         search_query=search_query,
         sort_by=sort_by,
         topic_filter=topic_filter,
-        topics=TOPICS,
+        topics=topics,
         page=page,
         pages_amount=pages_amount,
     )
 
 @app.route("/new")
 def new():
-    return render_template("new.html", topics=TOPICS)
+    return render_template("new.html", topics=posts.get_topics())
 
 @app.route("/send", methods=["POST"])
 def send():
@@ -104,7 +103,7 @@ def send():
     if len(content) > 1000:
         flash("Error: Content cannot exceed 1000 characters", "error")
         return redirect("/new")
-    if topic not in TOPICS:
+    if topic not in posts.get_topics():
         flash("Error: Please select a valid topic", "error")
         return redirect("/new")
     if file is None or not file.filename:
@@ -168,7 +167,9 @@ def edit(post_id):
     if post_user_id != user_id:
         flash("You are not authorized to edit this post", "error")
         return redirect(f"/post/{post_id}")
-    return render_template("edit_post.html", post=post_rows[0])
+    return render_template(
+        "edit_post.html", post=post_rows[0], topics=posts.get_topics()
+    )
 
 @app.route("/update_post/<int:post_id>", methods=["POST"])
 def update_post(post_id):
@@ -182,13 +183,13 @@ def update_post(post_id):
     if post_user_id != user_id:
         flash("You are not authorized to edit this post", "error")
         return redirect(f"/post/{post_id}")
-    if topic not in TOPICS:
+    topic = request.form.get("topic", "").strip()
+    if topic not in posts.get_topics():
         flash("Error: Please select a valid topic", "error")
         return redirect(f"/edit_post/{post_id}")
 
     title = request.form["title"]
     content = request.form["content"]
-    topic = request.form.get("topic", "").strip()
 
     if not title:
         flash("Error: Title cannot be empty", "error")
@@ -202,10 +203,6 @@ def update_post(post_id):
     if len(content) > 1000:
         flash("Error: Content cannot exceed 1000 characters", "error")
         return redirect(f"/edit_post/{post_id}")
-    if topic not in TOPICS:
-        flash("Error: Please select a valid topic", "error")
-        return redirect(f"/edit_post/{post_id}")
-
     posts.update_post(post_id, title, content, topic)
     return redirect(f"/post/{post_id}")
 

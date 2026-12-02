@@ -1,5 +1,8 @@
 import db
 
+def get_topics():
+    return [row["name"] for row in db.query("SELECT name FROM topics ORDER BY id")]
+
 def get_posts(search_query, sort_by, page, page_size, topic=None,):
     sort_orders = {
         "newest": "posts.created_at DESC, posts.id DESC",
