@@ -2,9 +2,9 @@
 
 {% block title %}New post{% endblock %}
 {% block content %}
-  <section class="form-panel">
+  <section class="form-panel post-form-panel">
     <h1>Create a post</h1>
-    <form action="/send" method="post" enctype="multipart/form-data">
+    <form class="post-form" action="/send" method="post" enctype="multipart/form-data">
       <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
       <div>
         <label for="title">Title</label>
@@ -12,7 +12,7 @@
       </div>
       <div>
         <label for="content">Your post</label>
-        <textarea id="content" name="content" required></textarea>
+        <textarea id="content" name="content" rows="4" required></textarea>
       </div>
       <details class="topic-picker">
         <summary>Topics</summary>

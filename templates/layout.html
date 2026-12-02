@@ -21,8 +21,37 @@
       display: inline;
     }
 
+    .post-form-panel {
+      max-width: 36rem;
+    }
+
+    .post-form {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .post-form label {
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    .post-form input[type="text"],
+    .post-form textarea {
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    .post-form textarea {
+      min-height: 8rem;
+      resize: vertical;
+    }
+
     .toolbar .form-actions button {
       margin-bottom: 10px;
+    }
+
+    .post-form .topic-picker {
+      margin: 0;
     }
 
     .topic-picker {
@@ -55,6 +84,12 @@
     .topic-picker small {
       display: block;
       margin-top: 0.5rem;
+    }
+
+    .post-form .form-actions {
+      align-items: center;
+      display: flex;
+      gap: 1rem;
     }
   </style>
 </head>
