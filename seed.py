@@ -13,7 +13,7 @@ post_count = 10**5
 comment_count = 10**6
 likes_count = 10**6
 
-file = open("test_picture.jpg", "rb")
+file = open("test_files/test_picture.jpg", "rb")
 picture = file.read()
 
 topics = ["Nature", "Art", "Travel", "Food", "Sports", "Music", "Fashion", "Other"]
