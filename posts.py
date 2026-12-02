@@ -18,7 +18,7 @@ def get_posts(search_query, sort_by, page, page_size, topic=None,):
                 FROM post_topics WHERE post_topics.post_id = posts.id) AS topic,
                users.username,
                posts.picture IS NOT NULL AS has_picture,
-               (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS like_count
+               (SELECT COUNT(likes.id) FROM likes WHERE likes.post_id = posts.id) AS like_count
         FROM posts
         LEFT JOIN users ON posts.user_id = users.id
     """
@@ -86,7 +86,7 @@ def get_comments(post_id):
 
 def get_like_count(post_id):
     rows = db.query(
-        "SELECT COUNT(*) as like_count FROM likes WHERE post_id = ?", [post_id]
+        "SELECT COUNT(likes.id) as like_count FROM likes WHERE post_id = ?", [post_id]
     )
     return rows[0][0]
 
@@ -117,7 +117,7 @@ def delete_comment(comment_id):
 
 def get_like(post_id, user_id):
     return db.query(
-        "SELECT * FROM likes WHERE post_id = ? AND user_id = ?", [post_id, user_id]
+        "SELECT 1 FROM likes WHERE post_id = ? AND user_id = ?", [post_id, user_id]
     )
 
 def add_like(post_id, user_id):
@@ -144,7 +144,7 @@ def get_posts_by_user(user_id):
         "(SELECT GROUP_CONCAT(post_topics.topic, ', ') "
         "FROM post_topics WHERE post_topics.post_id = posts.id) AS topic, "
         "posts.created_at, "
-        "(SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS like_count "
+        "(SELECT COUNT(likes.id) FROM likes WHERE likes.post_id = posts.id) AS like_count "
         "FROM posts "
         "WHERE posts.user_id = ? "
         "ORDER BY posts.created_at DESC",
@@ -152,7 +152,7 @@ def get_posts_by_user(user_id):
     )
 
 def get_posts_count(search_query, topic=None):
-    sql = "SELECT COUNT(*) FROM posts"
+    sql = "SELECT COUNT(posts.id) FROM posts"
     params = []
     conditions = []
     if search_query:

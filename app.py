@@ -28,6 +28,11 @@ def check_csrf():
     if request.form["csrf_token"] != session["csrf_token"]:
         abort(403)
 
+def redirect_with_errors(errors, target):
+    for error in errors:
+        flash(error, "error")
+    return redirect(target)
+
 @app.before_request
 def require_login():
     global topics_migrated
@@ -100,36 +105,34 @@ def send():
     title = title.strip()
     available_topics = posts.get_topics()
 
+    errors = []
     if not title:
-        flash("Error: Title cannot be empty", "error")
-        return redirect("/new")
-    if len(title) > 100:
-        flash("Error: Title cannot exceed 100 characters", "error")
-        return redirect("/new")
+        errors.append("Error: Title cannot be empty")
+    elif len(title) > 100:
+        errors.append("Error: Title cannot exceed 100 characters")
     if not content:
-        flash("Error: Content cannot be empty", "error")
-        return redirect("/new")
-    if len(content) > 1000:
-        flash("Error: Content cannot exceed 1000 characters", "error")
-        return redirect("/new")
+        errors.append("Error: Content cannot be empty")
+    elif len(content) > 1000:
+        errors.append("Error: Content cannot exceed 1000 characters")
     if not selected_topics or not all(
         topic in available_topics for topic in selected_topics
     ):
-        flash("Error: Please select a valid topic", "error")
-        return redirect("/new")
+        errors.append("Error: Please select a valid topic")
     if file is None or not file.filename:
-        flash("Error: No image uploaded", "error")
-        return redirect("/new")
-    if not file.filename.lower().endswith(".jpg"):
-        flash("Error: Only JPG images are allowed", "error")
-        return redirect("/new")
-    if file.mimetype != "image/jpeg":
-        flash("Error: Only JPG images are allowed", "error")
-        return redirect("/new")
-    image = file.read()
-    if len(image) > 100 * 1024:
-        flash("Error: Image size exceeds 100KB limit", "error")
-        return redirect("/new")
+        errors.append("Error: No image uploaded")
+        image = None
+    else:
+        if (
+            not file.filename.lower().endswith((".jpg", ".jpeg"))
+            or file.mimetype not in ["image/jpeg", "image/jpg"]
+        ):
+            errors.append("Error: Only JPG images are allowed")
+        image = file.read()
+        if len(image) > 100 * 1024:
+            errors.append("Error: Image size exceeds 100KB limit")
+
+    if errors:
+        return redirect_with_errors(errors, "/new")
 
     posts.create_post(title, content, selected_topics, username, image)
     return redirect("/")
@@ -194,6 +197,9 @@ def update_post(post_id):
         return redirect("/")
     post_user_id = post_rows[0]["user_id"]
     user_id = session.get("user_id")
+    title = request.form["title"]
+    content = request.form["content"]
+
     if post_user_id != user_id:
         flash("You are not authorized to edit this post", "error")
         return redirect(f"/post/{post_id}")
@@ -201,27 +207,22 @@ def update_post(post_id):
         dict.fromkeys(topic.strip() for topic in request.form.getlist("topic"))
     )
     available_topics = posts.get_topics()
+    errors = []
     if not selected_topics or not all(
         topic in available_topics for topic in selected_topics
     ):
-        flash("Error: Please select a valid topic", "error")
-        return redirect(f"/edit_post/{post_id}")
-
-    title = request.form["title"]
-    content = request.form["content"]
-
+        errors.append("Error: Please select a valid topic")
     if not title:
-        flash("Error: Title cannot be empty", "error")
-        return redirect(f"/edit_post/{post_id}")
-    if len(title) > 100:
-        flash("Error: Title cannot exceed 100 characters", "error")
-        return redirect(f"/edit_post/{post_id}")
+        errors.append("Error: Title cannot be empty")
+    elif len(title) > 100:
+        errors.append("Error: Title cannot exceed 100 characters")
     if not content:
-        flash("Error: Content cannot be empty", "error")
-        return redirect(f"/edit_post/{post_id}")
-    if len(content) > 1000:
-        flash("Error: Content cannot exceed 1000 characters", "error")
-        return redirect(f"/edit_post/{post_id}")
+        errors.append("Error: Content cannot be empty")
+    elif len(content) > 1000:
+        errors.append("Error: Content cannot exceed 1000 characters")
+    if errors:
+        return redirect_with_errors(errors, f"/edit_post/{post_id}")
+
     posts.update_post(post_id, title, content, selected_topics)
     return redirect(f"/post/{post_id}")
 
@@ -248,12 +249,13 @@ def comment(post_id):
     user_id = session.get("user_id")
     content = content.strip()
 
+    errors = []
     if not content:
-        flash("Error: Comment content cannot be empty", "error")
-        return redirect(f"/post/{post_id}")
-    if len(content) > 160:
-        flash("Error: Comment content cannot exceed 160 characters", "error")
-        return redirect(f"/post/{post_id}")
+        errors.append("Error: Comment content cannot be empty")
+    elif len(content) > 160:
+        errors.append("Error: Comment content cannot exceed 160 characters")
+    if errors:
+        return redirect_with_errors(errors, f"/post/{post_id}")
 
     posts.create_comment(post_id, content, user_id)
     return redirect(f"/post/{post_id}")
@@ -300,26 +302,25 @@ def send_user():
     password2 = request.form["password2"]
     username = username.strip()
 
+    errors = []
     if not username:
-        flash("Username cannot be empty", "error")
-        return redirect("/new_user")
+        errors.append("Username cannot be empty")
+    elif len(username) < 4 or len(username) > 16:
+        errors.append("Username must be between 4 and 16 characters long")
     if not password1 or not password2:
-        flash("Password cannot be empty", "error")
-        return redirect("/new_user")
-    if len(username) < 4 or len(username) > 16:
-        flash("Username must be between 4 and 16 characters long", "error")
-        return redirect("/new_user")
-    if len(password1) < 8 or len(password1) > 20:
-        flash("Password must be between 8 and 20 characters long", "error")
-        return redirect("/new_user")
+        errors.append("Password cannot be empty")
+    if password1 and (len(password1) < 8 or len(password1) > 20):
+        errors.append("Password must be between 8 and 20 characters long")
     if password1 != password2:
-        flash("Passwords do not match", "error")
-        return redirect("/new_user")
+        errors.append("Passwords do not match")
+    if username and users.get_user_by_username(username):
+        errors.append("Username already exists")
+    if errors:
+        return redirect_with_errors(errors, "/new_user")
 
     hashed_password = generate_password_hash(password1)
     if not users.create_user(username, hashed_password):
-        flash("Username already exists", "error")
-        return redirect("/new_user")
+        return redirect_with_errors(["Username already exists"], "/new_user")
 
     flash("User created successfully. Please log in.", "success")
     return redirect("/")
@@ -333,9 +334,13 @@ def send_login():
     username = request.form["username"]
     password = request.form["password"]
 
-    if not username or not password:
-        flash("Input your username and password", "error")
-        return redirect("/login")
+    errors = []
+    if not username:
+        errors.append("Username cannot be empty")
+    if not password:
+        errors.append("Password cannot be empty")
+    if errors:
+        return redirect_with_errors(errors, "/login")
 
     user = users.get_user_by_username(username)
 

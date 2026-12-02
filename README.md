@@ -12,7 +12,6 @@ Suunnitelma:
 - Käyttäjä pystyy tykkäämään postauksista.
 - Käyttäjä pystyy kommentoimaan postauksiin.
 - Sovelluksen tarkoitus on olla instagram tyylinen kuvien ja videoitten jakamis palvelu.
-- Käyttäjä voi seurata muiden tilejä ja nähdä näiden postaukset etusivulla
 
 
 Sovelluksessa pystyy tällä hetkellä:

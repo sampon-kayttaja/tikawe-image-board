@@ -28,6 +28,17 @@
         ('Sports'),
         ('Music'),
         ('Fashion'),
+        ('Technology'),
+        ('Science'),
+        ('History'),
+        ('Education'),
+        ('Health'),
+        ('Entertainment'),
+        ('Politics'),
+        ('Business'),
+        ('Lifestyle'),
+        ('Photography'),
+        ('Animals'),
         ('Other');
 
     CREATE TABLE post_topics (
