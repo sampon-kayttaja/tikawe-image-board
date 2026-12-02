@@ -13,7 +13,9 @@ def get_posts(search_query, sort_by, page, page_size, topic=None,):
         sort_by = "newest"
 
     sql = """
-        SELECT posts.id, posts.title, posts.content, posts.topic,
+        SELECT posts.id, posts.title, posts.content,
+               (SELECT GROUP_CONCAT(post_topics.topic, ', ')
+                FROM post_topics WHERE post_topics.post_id = posts.id) AS topic,
                users.username,
                posts.picture IS NOT NULL AS has_picture,
                (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS like_count
@@ -26,7 +28,10 @@ def get_posts(search_query, sort_by, page, page_size, topic=None,):
         conditions.append("posts.title LIKE ?")
         params.append(f"%{search_query}%")
     if topic:
-        conditions.append("posts.topic = ?")
+        conditions.append(
+            "EXISTS (SELECT 1 FROM post_topics "
+            "WHERE post_topics.post_id = posts.id AND post_topics.topic = ?)"
+        )
         params.append(topic)
     if conditions:
         sql += " WHERE " + " AND ".join(conditions)
@@ -34,19 +39,40 @@ def get_posts(search_query, sort_by, page, page_size, topic=None,):
     params.extend([page_size, (page - 1) * page_size])
     return db.query(sql, params)
 
-def create_post(title, content, topic, username, image):
-    db.execute(
-        """
-        INSERT INTO posts (title, content, topic, user_id, picture)
-        VALUES (?, ?, ?, (SELECT id FROM users WHERE username = ?), ?)
-        """,
-        [title, content, topic, username, image],
-    )
+def create_post(title, content, topics, username, image):
+    with db.transaction() as con:
+        result = con.execute(
+            """
+            INSERT INTO posts (title, content, topic, user_id, picture)
+            VALUES (?, ?, ?, (SELECT id FROM users WHERE username = ?), ?)
+            """,
+            [title, content, topics[0], username, image],
+        )
+        con.executemany(
+            "INSERT INTO post_topics (post_id, topic) VALUES (?, ?)",
+            [(result.lastrowid, topic) for topic in topics],
+        )
 
 def get_post(post_id):
     return db.query(
-        "SELECT id, title, content, topic, user_id, created_at FROM posts WHERE id = ?", [post_id]
+        """
+        SELECT posts.id, posts.title, posts.content,
+               (SELECT GROUP_CONCAT(post_topics.topic, ', ')
+                FROM post_topics WHERE post_topics.post_id = posts.id) AS topic,
+               posts.user_id, posts.created_at
+        FROM posts WHERE posts.id = ?
+        """,
+        [post_id],
     )
+
+def get_post_topics(post_id):
+    return [
+        row["topic"]
+        for row in db.query(
+            "SELECT topic FROM post_topics WHERE post_id = ? ORDER BY rowid",
+            [post_id],
+        )
+    ]
 
 def get_comments(post_id):
     return db.query(
@@ -100,15 +126,24 @@ def add_like(post_id, user_id):
 def remove_like(post_id, user_id):
     db.execute("DELETE FROM likes WHERE post_id = ? AND user_id = ?", [post_id, user_id])
 
-def update_post(post_id, title, content, topic):
-    db.execute(
-        "UPDATE posts SET title = ?, content = ?, topic = ? WHERE id = ?",
-        [title, content, topic, post_id],
-    )
+def update_post(post_id, title, content, topics):
+    with db.transaction() as con:
+        con.execute(
+            "UPDATE posts SET title = ?, content = ?, topic = ? WHERE id = ?",
+            [title, content, topics[0], post_id],
+        )
+        con.execute("DELETE FROM post_topics WHERE post_id = ?", [post_id])
+        con.executemany(
+            "INSERT INTO post_topics (post_id, topic) VALUES (?, ?)",
+            [(post_id, topic) for topic in topics],
+        )
 
 def get_posts_by_user(user_id):
     return db.query(
-        "SELECT posts.id, posts.title, posts.content, posts.topic, posts.created_at, "
+        "SELECT posts.id, posts.title, posts.content, "
+        "(SELECT GROUP_CONCAT(post_topics.topic, ', ') "
+        "FROM post_topics WHERE post_topics.post_id = posts.id) AS topic, "
+        "posts.created_at, "
         "(SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS like_count "
         "FROM posts "
         "WHERE posts.user_id = ? "
@@ -124,7 +159,10 @@ def get_posts_count(search_query, topic=None):
         conditions.append("title LIKE ?")
         params.append(f"%{search_query}%")
     if topic:
-        conditions.append("topic = ?")
+        conditions.append(
+            "EXISTS (SELECT 1 FROM post_topics "
+            "WHERE post_topics.post_id = posts.id AND post_topics.topic = ?)"
+        )
         params.append(topic)
     if conditions:
         sql += " WHERE " + " AND ".join(conditions)

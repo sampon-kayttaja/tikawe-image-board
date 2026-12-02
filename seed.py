@@ -4,6 +4,7 @@ import sqlite3
 db = sqlite3.connect("database.db")
 
 db.execute("DELETE FROM posts")
+db.execute("DELETE FROM post_topics")
 db.execute("DELETE FROM users")
 db.execute("DELETE FROM comments")
 db.execute("DELETE FROM likes")
@@ -27,6 +28,8 @@ for i in range(1, post_count+1):
     topic = random.choice(topics)
     db.execute("INSERT INTO posts (title, content, topic, picture, user_id) VALUES (?, ?, ?, ?, ?)",
                (f"Post Title {i}", f"Post Content {i}", topic, picture, user_id))
+    db.execute("INSERT INTO post_topics (post_id, topic) VALUES (?, ?)",
+               (i, topic))
 
 for i in range(1, comment_count+1):
     user_id = random.randint(1, user_count)

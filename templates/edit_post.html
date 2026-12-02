@@ -14,15 +14,18 @@
       <label for="content">Content</label>
       <textarea id="content" name="content" rows="4" required>{{ post.content }}</textarea>
     </div>
-    <div>
-      <label for="topic">Topic</label>
-      <select id="topic" name="topic" required>
-        <option value="">Select a topic</option>
+    <fieldset class="topic-picker">
+      <label>Topics:</label>
+      <div class="topic-options">
         {% for topic in topics %}
-          <option value="{{ topic }}" {% if post.topic == topic %}selected{% endif %}>{{ topic }}</option>
+          <label class="topic-option">
+            <input type="checkbox" name="topic" value="{{ topic }}" {% if topic in selected_topics %}checked{% endif %}>
+            <span>{{ topic }}</span>
+          </label>
         {% endfor %}
-      </select>
-    </div>
+      </div>
+      <small>Select all topics that apply.</small>
+    </fieldset>
     <div class="form-actions">
       <button type="submit">Update Post</button>
     </div>

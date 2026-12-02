@@ -8,7 +8,7 @@ Suunnitelma:
 - Käyttäjä näkee sovellukseen lisätyt postaukset.
 - Käyttäjä pystyy etsimään postauksia hakusanalla.
 - Sovelluksessa on käyttäjäsivut, jotka näyttävät tilastoja ja käyttäjän lisäämät postaukset.
-- Käyttäjä pystyy valitsemaan postaukselle aiheen ja hakea muita postauksia aiheen perusteella.
+- Käyttäjä pystyy valitsemaan postaukselle useita aiheita ja hakemaan postauksia aiheen perusteella.
 - Käyttäjä pystyy tykkäämään postauksista.
 - Käyttäjä pystyy kommentoimaan postauksiin.
 - Sovelluksen tarkoitus on olla instagram tyylinen kuvien ja videoitten jakamis palvelu.

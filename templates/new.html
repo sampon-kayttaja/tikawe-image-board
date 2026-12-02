@@ -14,14 +14,18 @@
         <label for="content">Your post</label>
         <textarea id="content" name="content" required></textarea>
       </div>
-      <div>
-        <label for="topic">Topic</label>
-        <select id="topic" name="topic" required>
+      <fieldset class="topic-picker">
+        <label>Topics:</label>
+        <div class="topic-options">
           {% for topic in topics %}
-            <option value="{{ topic }}">{{ topic }}</option>
+            <label class="topic-option">
+              <input type="checkbox" name="topic" value="{{ topic }}">
+              <span>{{ topic }}</span>
+            </label>
           {% endfor %}
-        </select>
-      </div>
+        </div>
+        <small>Select all topics that apply.</small>
+      </fieldset>
       <div>
         <label for="picture">Picture</label>
         <input type="file" id="picture" name="picture" accept="image/jpeg,.jpg" required>

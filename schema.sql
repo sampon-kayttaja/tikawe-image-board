@@ -1,5 +1,6 @@
     DROP TABLE IF EXISTS likes;
     DROP TABLE IF EXISTS comments;
+    DROP TABLE IF EXISTS post_topics;
     DROP TABLE IF EXISTS users;
     DROP TABLE IF EXISTS posts;
     DROP TABLE IF EXISTS topics;
@@ -28,6 +29,16 @@
         ('Music'),
         ('Fashion'),
         ('Other');
+
+    CREATE TABLE post_topics (
+        post_id INTEGER NOT NULL,
+        topic TEXT NOT NULL,
+        PRIMARY KEY (post_id, topic),
+        FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+        FOREIGN KEY (topic) REFERENCES topics(name)
+    );
+
+    CREATE INDEX idx_post_topics_topic ON post_topics (topic);
 
     CREATE TABLE comments (
         id INTEGER PRIMARY KEY,

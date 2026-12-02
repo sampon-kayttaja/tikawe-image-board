@@ -14,11 +14,13 @@ import markupsafe
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import config
+import db
 import posts
 import users
 
 app = Flask(__name__)
 app.secret_key = config.secret_key
+topics_migrated = False
 
 def check_csrf():
     if "csrf_token" not in request.form:
@@ -28,6 +30,10 @@ def check_csrf():
 
 @app.before_request
 def require_login():
+    global topics_migrated
+    if not topics_migrated:
+        db.migrate_topics()
+        topics_migrated = True
     if request.endpoint not in ["login", "send_login", "new_user", "send_user"] and session.get("username") is None:
         return redirect("/login")
 
@@ -87,9 +93,12 @@ def send():
     title = request.form["title"]
     username = session.get("username")
     file = request.files.get("picture")
-    topic = request.form.get("topic", "").strip()
+    selected_topics = list(
+        dict.fromkeys(topic.strip() for topic in request.form.getlist("topic"))
+    )
     content = content.strip()
     title = title.strip()
+    available_topics = posts.get_topics()
 
     if not title:
         flash("Error: Title cannot be empty", "error")
@@ -103,7 +112,9 @@ def send():
     if len(content) > 1000:
         flash("Error: Content cannot exceed 1000 characters", "error")
         return redirect("/new")
-    if topic not in posts.get_topics():
+    if not selected_topics or not all(
+        topic in available_topics for topic in selected_topics
+    ):
         flash("Error: Please select a valid topic", "error")
         return redirect("/new")
     if file is None or not file.filename:
@@ -120,7 +131,7 @@ def send():
         flash("Error: Image size exceeds 100KB limit", "error")
         return redirect("/new")
 
-    posts.create_post(title, content, topic, username, image)
+    posts.create_post(title, content, selected_topics, username, image)
     return redirect("/")
 
 @app.route("/post/<int:post_id>")
@@ -168,7 +179,10 @@ def edit(post_id):
         flash("You are not authorized to edit this post", "error")
         return redirect(f"/post/{post_id}")
     return render_template(
-        "edit_post.html", post=post_rows[0], topics=posts.get_topics()
+        "edit_post.html",
+        post=post_rows[0],
+        topics=posts.get_topics(),
+        selected_topics=posts.get_post_topics(post_id),
     )
 
 @app.route("/update_post/<int:post_id>", methods=["POST"])
@@ -183,8 +197,13 @@ def update_post(post_id):
     if post_user_id != user_id:
         flash("You are not authorized to edit this post", "error")
         return redirect(f"/post/{post_id}")
-    topic = request.form.get("topic", "").strip()
-    if topic not in posts.get_topics():
+    selected_topics = list(
+        dict.fromkeys(topic.strip() for topic in request.form.getlist("topic"))
+    )
+    available_topics = posts.get_topics()
+    if not selected_topics or not all(
+        topic in available_topics for topic in selected_topics
+    ):
         flash("Error: Please select a valid topic", "error")
         return redirect(f"/edit_post/{post_id}")
 
@@ -203,7 +222,7 @@ def update_post(post_id):
     if len(content) > 1000:
         flash("Error: Content cannot exceed 1000 characters", "error")
         return redirect(f"/edit_post/{post_id}")
-    posts.update_post(post_id, title, content, topic)
+    posts.update_post(post_id, title, content, selected_topics)
     return redirect(f"/post/{post_id}")
 
 @app.route("/delete/<int:post_id>", methods=["POST"])
