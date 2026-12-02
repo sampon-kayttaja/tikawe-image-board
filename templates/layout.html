@@ -26,12 +26,11 @@
     }
 
     .topic-picker {
-      border: 0;
       margin: 0 0 1rem;
-      padding: 0;
     }
 
-    .topic-picker legend {
+    .topic-picker > summary {
+      cursor: pointer;
       font-weight: bold;
       margin-bottom: 0.5rem;
     }
@@ -51,6 +50,11 @@
 
     .topic-option input {
       accent-color: #315da8;
+    }
+
+    .topic-picker small {
+      display: block;
+      margin-top: 0.5rem;
     }
   </style>
 </head>

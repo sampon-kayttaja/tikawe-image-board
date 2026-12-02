@@ -14,8 +14,8 @@
         <label for="content">Your post</label>
         <textarea id="content" name="content" required></textarea>
       </div>
-      <fieldset class="topic-picker">
-        <label>Topics:</label>
+      <details class="topic-picker">
+        <summary>Topics</summary>
         <div class="topic-options">
           {% for topic in topics %}
             <label class="topic-option">
@@ -25,7 +25,7 @@
           {% endfor %}
         </div>
         <small>Select all topics that apply.</small>
-      </fieldset>
+      </details>
       <div>
         <label for="picture">Picture</label>
         <input type="file" id="picture" name="picture" accept="image/jpeg,.jpg" required>

@@ -14,8 +14,8 @@
       <label for="content">Content</label>
       <textarea id="content" name="content" rows="4" required>{{ post.content }}</textarea>
     </div>
-    <fieldset class="topic-picker">
-      <label>Topics:</label>
+    <details class="topic-picker">
+      <summary>Topics</summary>
       <div class="topic-options">
         {% for topic in topics %}
           <label class="topic-option">
@@ -25,7 +25,7 @@
         {% endfor %}
       </div>
       <small>Select all topics that apply.</small>
-    </fieldset>
+    </details>
     <div class="form-actions">
       <button type="submit">Update Post</button>
     </div>
