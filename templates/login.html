@@ -4,15 +4,15 @@
 {% block content %}
   <section class="form-panel">
     <h1>Log in</h1>
-    <form action="/send_login" method="post">
+    <form action="/send_login" method="post" novalidate>
       <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
       <div>
         <label for="username">Username</label>
-        <input type="text" id="username" name="username" autocomplete="username" required>
+        <input type="text" id="username" name="username" autocomplete="username">
       </div>
       <div>
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <input type="password" id="password" name="password" autocomplete="current-password">
       </div>
       <button type="submit">Log in</button>
     </form>

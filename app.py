@@ -34,7 +34,7 @@ def redirect_with_errors(errors, target):
     return redirect(target)
 
 @app.before_request
-def require_login():
+def before_request():
     global topics_migrated
     if not topics_migrated:
         db.migrate_topics()
@@ -75,9 +75,15 @@ def index(page=1):
         page=page,
         page_size=page_size,
     )
+    liked_posts = {
+        post["id"]
+        for post in post_rows
+        if posts.get_like(post["id"], session["user_id"])
+    }
     return render_template(
         "index.html",
         posts=post_rows,
+        liked_posts=liked_posts,
         username=session["username"],
         search_query=search_query,
         sort_by=sort_by,
@@ -156,6 +162,7 @@ def post(post_id):
             post=post_rows[0],
             comments=comments,
             likes=like_count,
+            liked=bool(posts.get_like(post_id, session["user_id"])),
             author=author[0]["username"],
             username=session.get("username"),
             owner=owner,
@@ -368,12 +375,18 @@ def profile(username):
         return redirect("/")
     user_id = user[0]["id"]
     user_posts = posts.get_posts_by_user(user_id)
+    liked_posts = {
+        post["id"]
+        for post in user_posts
+        if posts.get_like(post["id"], session["user_id"])
+    }
     total_posts = len(user_posts)
     total_likes = sum(posts.get_like_count(post["id"]) for post in user_posts)
     return render_template(
         "user.html",
         user=user[0], 
         posts=user_posts,
+        liked_posts=liked_posts,
         total_posts=total_posts,
         total_likes=total_likes,
         username=session.get("username")

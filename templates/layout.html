@@ -102,7 +102,7 @@
         <a href="/">Home</a> |
         <a href="/new">New post</a> |
         <a href="/user/{{ session.get('username') }}">My page</a> |
-        <form action="/logout" method="post">
+        <form action="/logout" method="post" novalidate>
           <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
           <button type="submit">Log out</button>
         </form>

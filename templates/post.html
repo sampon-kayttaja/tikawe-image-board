@@ -13,15 +13,15 @@
       <span>{{ likes }} {{ "like" if likes == 1 else "likes" }}</span>
     </div>
     <div>
-      <form action="/like/{{ post.id }}" method="post">
+      <form action="/like/{{ post.id }}" method="post" novalidate>
         <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-        <button type="submit">♥ Like</button>
+        <button type="submit">{% if liked %}♥ Liked{% else %}♥ Like{% endif %}</button>
       </form>
       {% if owner %}
-        <form action="/edit_post/{{ post.id }}" method="get">
+        <form action="/edit_post/{{ post.id }}" method="get" novalidate>
           <button type="submit">Edit post</button>
         </form>
-        <form action="/delete/{{ post.id }}" method="post">
+        <form action="/delete/{{ post.id }}" method="post" novalidate>
           <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
           <button type="submit">Delete post</button>
         </form>
@@ -35,7 +35,7 @@
           <li>
             <p><strong>{{ comment.author }}</strong><br>{{ comment.content }}</p>
             {% if session.get("user_id") == comment.user_id %}
-              <form action="/delete_comment/{{ comment.id }}" method="post">
+              <form action="/delete_comment/{{ comment.id }}" method="post" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
                 <button type="submit">Delete</button>
               </form>
@@ -47,11 +47,11 @@
       <p>No comments yet.</p>
     {% endif %}
 
-    <form action="/comment/{{ post.id }}" method="post">
+    <form action="/comment/{{ post.id }}" method="post" novalidate>
       <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
       <div>
         <label for="comment">Add a comment</label>
-        <textarea id="comment" name="content" required></textarea>
+        <textarea id="comment" name="content"></textarea>
       </div>
       <button type="submit">Submit comment</button>
     </form>
