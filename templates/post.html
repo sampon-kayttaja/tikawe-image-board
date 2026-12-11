@@ -51,7 +51,7 @@
       <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
       <div>
         <label for="comment">Add a comment</label>
-        <textarea id="comment" name="content"></textarea>
+        <textarea id="comment" name="content">{{ comment_content|default('') }}</textarea>
       </div>
       <button type="submit">Submit comment</button>
     </form>

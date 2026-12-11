@@ -8,18 +8,18 @@
       <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
       <div>
         <label for="title">Title</label>
-        <input type="text" id="title" name="title">
+        <input type="text" id="title" name="title" value="{{ title|default('') }}">
       </div>
       <div>
         <label for="content">Your post</label>
-        <textarea id="content" name="content" rows="4"></textarea>
+        <textarea id="content" name="content" rows="4">{{ content|default('') }}</textarea>
       </div>
       <details class="topic-picker">
         <summary>Topics</summary>
         <div class="topic-options">
           {% for topic in topics %}
             <label class="topic-option">
-              <input type="checkbox" name="topic" value="{{ topic }}">
+              <input type="checkbox" name="topic" value="{{ topic }}" {% if topic in selected_topics|default([]) %}checked{% endif %}>
               <span>{{ topic }}</span>
             </label>
           {% endfor %}

@@ -8,7 +8,7 @@
       <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
       <div>
         <label for="username">Username</label>
-        <input type="text" id="username" name="username" autocomplete="username">
+        <input type="text" id="username" name="username" autocomplete="username" value="{{ username|default('') }}">
       </div>
       <div>
         <label for="password1">Password</label>

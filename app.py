@@ -33,6 +33,11 @@ def redirect_with_errors(errors, target):
         flash(error, "error")
     return redirect(target)
 
+def render_with_errors(errors, template, **context):
+    for error in errors:
+        flash(error, "error")
+    return render_template(template, **context)
+
 @app.before_request
 def before_request():
     global topics_migrated
@@ -138,37 +143,43 @@ def send():
             errors.append("Error: Image size exceeds 100KB limit")
 
     if errors:
-        return redirect_with_errors(errors, "/new")
+        return render_with_errors(
+            errors,
+            "new.html",
+            topics=available_topics,
+            title=title,
+            content=content,
+            selected_topics=selected_topics,
+        )
 
     posts.create_post(title, content, selected_topics, username, image)
     return redirect("/")
 
 @app.route("/post/<int:post_id>")
 def post(post_id):
-    post_rows = posts.get_post(post_id)
-    comments = posts.get_comments(post_id)
-    like_count = posts.get_like_count(post_id)
-    author = (
-        users.get_username_by_id(post_rows[0]["user_id"])
-        if post_rows
-        else None
-    )
-
-    owner = session.get("user_id") == post_rows[0]["user_id"] if post_rows else False
-
-    if post_rows:
-        return render_template(
-            "post.html",
-            post=post_rows[0],
-            comments=comments,
-            likes=like_count,
-            liked=bool(posts.get_like(post_id, session["user_id"])),
-            author=author[0]["username"],
-            username=session.get("username"),
-            owner=owner,
-        )
+    context = render_post_context(post_id)
+    if context is not None:
+        return render_template("post.html", **context)
     flash("Post not found", "error")
     return redirect("/")
+
+def render_post_context(post_id, comment_content=""):
+    post_rows = posts.get_post(post_id)
+    if not post_rows:
+        return None
+    comments = posts.get_comments(post_id)
+    like_count = posts.get_like_count(post_id)
+    author = users.get_username_by_id(post_rows[0]["user_id"])
+    return {
+        "post": post_rows[0],
+        "comments": comments,
+        "likes": like_count,
+        "liked": bool(posts.get_like(post_id, session["user_id"])),
+        "author": author[0]["username"],
+        "username": session.get("username"),
+        "owner": session.get("user_id") == post_rows[0]["user_id"],
+        "comment_content": comment_content,
+    }
 
 @app.route("/post/<int:post_id>/picture")
 def post_picture(post_id):
@@ -228,7 +239,15 @@ def update_post(post_id):
     elif len(content) > 1000:
         errors.append("Error: Content cannot exceed 1000 characters")
     if errors:
-        return redirect_with_errors(errors, f"/edit_post/{post_id}")
+        return render_with_errors(
+            errors,
+            "edit_post.html",
+            post=post_rows[0],
+            topics=available_topics,
+            selected_topics=selected_topics,
+            title=title,
+            content=content,
+        )
 
     posts.update_post(post_id, title, content, selected_topics)
     return redirect(f"/post/{post_id}")
@@ -262,7 +281,11 @@ def comment(post_id):
     elif len(content) > 160:
         errors.append("Error: Comment content cannot exceed 160 characters")
     if errors:
-        return redirect_with_errors(errors, f"/post/{post_id}")
+        context = render_post_context(post_id, content)
+        if context is not None:
+            return render_with_errors(errors, "post.html", **context)
+        flash("Post not found", "error")
+        return redirect("/")
 
     posts.create_comment(post_id, content, user_id)
     return redirect(f"/post/{post_id}")
@@ -323,11 +346,15 @@ def send_user():
     if username and users.get_user_by_username(username):
         errors.append("Username already exists")
     if errors:
-        return redirect_with_errors(errors, "/new_user")
+        return render_with_errors(
+            errors, "new_user.html", username=username
+        )
 
     hashed_password = generate_password_hash(password1)
     if not users.create_user(username, hashed_password):
-        return redirect_with_errors(["Username already exists"], "/new_user")
+        return render_with_errors(
+            ["Username already exists"], "new_user.html", username=username
+        )
 
     flash("User created successfully. Please log in.", "success")
     return redirect("/")
@@ -347,7 +374,7 @@ def send_login():
     if not password:
         errors.append("Password cannot be empty")
     if errors:
-        return redirect_with_errors(errors, "/login")
+        return render_with_errors(errors, "login.html", username=username)
 
     user = users.get_user_by_username(username)
 
@@ -357,8 +384,9 @@ def send_login():
         session["csrf_token"] = secrets.token_hex(16)
         return redirect("/")
 
-    flash("Invalid username or password", "error")
-    return redirect("/login")
+    return render_with_errors(
+        ["Invalid username or password"], "login.html", username=username
+    )
 
 @app.route("/logout", methods=["POST"])
 def logout():
