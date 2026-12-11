@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Tikawe Image Board{% endblock %}</title>
   <style>
+    .flash-message.error {
+      outline: 1px solid red;
+      padding: 0.5rem;
+    }
+
     .post-card {
       border: 1px solid #ccc;
       padding: 1rem;
@@ -119,6 +124,7 @@
         <div aria-live="polite">
           {% for category, message in messages %}
             <p
+              class="flash-message {{ category }}"
               role="{{ 'alert' if category == 'error' else 'status' }}">
               {{ message }}
             </p>
