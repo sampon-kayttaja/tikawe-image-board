@@ -15,7 +15,7 @@
     <div>
       <form action="/like/{{ post.id }}" method="post" novalidate>
         <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-        <button type="submit">{% if liked %}♥ Liked{% else %}♥ Like{% endif %}</button>
+        <button type="submit">{% if liked %}♥ Remove like{% else %}♥ Like{% endif %}</button>
       </form>
       {% if owner %}
         <form action="/edit_post/{{ post.id }}" method="get" novalidate>
