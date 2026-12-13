@@ -44,7 +44,7 @@ def before_request():
     if not topics_migrated:
         db.migrate_topics()
         topics_migrated = True
-    if request.endpoint not in ["login", "send_login", "new_user", "send_user"] and session.get("username") is None:
+    if request.endpoint not in ["login", "authenticate_user", "new_user", "create_user"] and session.get("username") is None:
         return redirect("/login")
 
 @app.template_filter()
@@ -55,7 +55,7 @@ def show_lines(content):
 
 @app.route("/")
 @app.route("/<int:page>")
-def index(page=1):
+def list_posts(page=1):
     search_query = request.args.get("q", "").strip()
     sort_by = request.args.get("sort", "newest")
     topic_filter = request.args.get("topic", "").strip()
@@ -99,11 +99,11 @@ def index(page=1):
     )
 
 @app.route("/new")
-def new():
+def new_post():
     return render_template("new.html", topics=posts.get_topics())
 
 @app.route("/send", methods=["POST"])
-def send():
+def create_post():
     check_csrf()
     content = request.form["content"]
     title = request.form["title"]
@@ -156,7 +156,7 @@ def send():
     return redirect("/")
 
 @app.route("/post/<int:post_id>")
-def post(post_id):
+def show_post(post_id):
     context = render_post_context(post_id)
     if context is not None:
         return render_template("post.html", **context)
@@ -182,14 +182,14 @@ def render_post_context(post_id, comment_content=""):
     }
 
 @app.route("/post/<int:post_id>/picture")
-def post_picture(post_id):
+def show_post_picture(post_id):
     rows = posts.get_picture(post_id)
     if not rows or rows[0]["picture"] is None:
         abort(404)
     return Response(rows[0]["picture"], mimetype="image/jpeg")
 
 @app.route("/edit_post/<int:post_id>")
-def edit(post_id):
+def edit_post(post_id):
     post_rows = posts.get_post(post_id)
     if not post_rows:
         flash("Post not found", "error")
@@ -253,7 +253,7 @@ def update_post(post_id):
     return redirect(f"/post/{post_id}")
 
 @app.route("/delete/<int:post_id>", methods=["POST"])
-def delete(post_id):
+def delete_post(post_id):
     check_csrf()
     post_rows = posts.get_post_user_id(post_id)
     if not post_rows:
@@ -269,7 +269,7 @@ def delete(post_id):
     return redirect("/")
 
 @app.route("/comment/<int:post_id>", methods=["POST"])
-def comment(post_id):
+def create_comment(post_id):
     check_csrf()
     content = request.form["content"]
     user_id = session.get("user_id")
@@ -306,7 +306,7 @@ def delete_comment(comment_id):
     return redirect(f"/post/{post_id}")
 
 @app.route("/like/<int:post_id>", methods=["POST"])
-def like(post_id):
+def toggle_post_like(post_id):
     check_csrf()
     user_id = session.get("user_id")
     existing_like = posts.get_like(post_id, user_id)
@@ -326,7 +326,7 @@ def new_user():
     return render_template("new_user.html")
 
 @app.route("/send_user", methods=["POST"])
-def send_user():
+def create_user():
     username = request.form["username"]
     password1 = request.form["password1"]
     password2 = request.form["password2"]
@@ -364,7 +364,7 @@ def login():
     return render_template("login.html")
 
 @app.route("/send_login", methods=["POST"])
-def send_login():
+def authenticate_user():
     username = request.form["username"]
     password = request.form["password"]
 
@@ -396,7 +396,7 @@ def logout():
     return redirect("/login")
 
 @app.route("/user/<username>")
-def profile(username):
+def show_user_profile(username):
     user = users.get_user_by_username(username)
     if not user:
         flash("User not found", "error")
